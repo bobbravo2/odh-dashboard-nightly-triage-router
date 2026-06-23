@@ -1,0 +1,178 @@
+# odh-dashboard Nightly Test → Scrum Team Routing Table
+#
+# Maps Cypress test name patterns to owning dashboard scrum teams.
+# Used by the nightly-triage skill to auto-route failures.
+#
+# Maintenance:
+#   When a test is added or moved, update this file.
+#   When a new scrum team forms, add it under `teams:`.
+#   Run `/nightly-triage --update-routing` to scan the test directory
+#   and suggest additions.
+#
+# Sources:
+#   - odh-dashboard cypress test directory structure
+#   - Jira dashboard-area-* labels
+#   - Scrum team ownership from sprint planning
+#
+# Last updated: 2026-06-23
+
+teams:
+  razzmatazz:
+    label: dashboard-razzmatazz-scrum
+    slack_usergroup: S06FFRUSFH8
+    manager: Bob Gregor
+    channel: C0AG18VAQ1G
+    areas:
+      - mlflow
+      - connection-types
+      - agent-ops
+      - mcp-registry
+
+  monarch:
+    label: dashboard-monarch-scrum
+    manager: Bob Gregor
+    channel: C07BFD5J4CB
+    areas:
+      - infrastructure
+      - manifests
+      - monitoring
+
+  crimson:
+    label: dashboard-crimson-scrum
+    manager: Darach Cawley
+    areas:
+      - gen-ai-studio
+      - multimodal
+      - prompts
+      - playground
+      - asr
+
+  purple:
+    label: dashboard-purple-scrum
+    slack_usergroup: S0ABKEG0C14
+    areas:
+      - autorag
+      - eval-hub
+      - ai-evaluations
+
+  green:
+    label: dashboard-green-scrum
+    areas:
+      - devops
+      - ci-cd
+      - distributed-workloads
+      - cluster-queue
+
+  zaffre:
+    label: dashboard-zaffre-scrum
+    manager: Jessie Kaempf
+    channel: C069KSM8T9N
+    areas:
+      - serving
+      - serving-runtimes
+      - fast-vllm
+
+  onyx:
+    label: dashboard-onyx-scrum
+    areas:
+      - subscriptions
+      - authorization-policies
+
+# Cross-team components — tests here may need routing to
+# a backend team rather than (or in addition to) a dashboard scrum.
+cross_team:
+  model-registry:
+    dashboard_area: model-registry
+    backend_component: Model Registry
+    notes: "Extension-points architecture spans dashboard + kubeflow/hub. Route dashboard UI breaks to the team that merged the breaking PR."
+  feature-store:
+    dashboard_area: feature-store
+    backend_component: Feature Store
+    notes: "Feast operator + S3 infra. UI test failures may be backend/infra, not dashboard."
+  trustyai:
+    dashboard_area: performance
+    backend_component: TrustyAI
+    notes: "trustyai-service-operator staleness is a common root cause."
+
+# Test name pattern → team routing
+# Patterns are matched case-insensitively against Cypress test names.
+# Order matters — first match wins.
+# Use '*' as a simple glob (not regex).
+routing:
+  # === MLflow (razzmatazz) ===
+  - pattern: "testMlflow*"
+    team: razzmatazz
+    area: mlflow
+    contacts: [juntwang, nnosirov]
+    notes: "MLflow experiments, tracing, MCP registry UI"
+
+  # === Agent Ops (razzmatazz) ===
+  - pattern: "testAgent*"
+    team: razzmatazz
+    area: agent-ops
+    contacts: [gkrumbac]
+
+  # === Connection Types (razzmatazz) ===
+  - pattern: "testConnectionType*"
+    team: razzmatazz
+    area: connection-types
+    contacts: [juntwang]
+
+  # === Model Registry (cross-team) ===
+  - pattern: "testModelRegistry*"
+    team: cross_team.model-registry
+    notes: "Check the last merged PR touching model-registry extension points"
+  - pattern: "testArchiveModels*"
+    team: cross_team.model-registry
+  - pattern: "testRegisterModel*"
+    team: cross_team.model-registry
+  - pattern: "testRegistryDeployModel*"
+    team: cross_team.model-registry
+  - pattern: "testRetainCustomProperties*"
+    team: cross_team.model-registry
+
+  # === Feature Store (cross-team) ===
+  - pattern: "testFeatureStore*"
+    team: cross_team.feature-store
+    notes: "Usually infra/operator, not dashboard UI"
+
+  # === Serving (zaffre) ===
+  - pattern: "testServing*"
+    team: zaffre
+  - pattern: "testSingleServingRuntime*"
+    team: zaffre
+  - pattern: "testModelServing*"
+    team: zaffre
+
+  # === Performance / TrustyAI (cross-team) ===
+  - pattern: "testPerformance*"
+    team: cross_team.trustyai
+    notes: "Check trustyai-service-operator image age"
+
+  # === Workbench (TBD — multi-team) ===
+  - pattern: "testWorkbench*"
+    team: TBD
+    notes: "Workbench tests span multiple teams. Check the specific test for area."
+
+  # === AutoML (purple) ===
+  - pattern: "testAutoml*"
+    team: purple
+    area: autorag
+
+  # === Gen AI Studio (crimson) ===
+  - pattern: "testPrompt*"
+    team: crimson
+    area: gen-ai-studio
+  - pattern: "testPlayground*"
+    team: crimson
+    area: gen-ai-studio
+
+  # === Distributed Workloads (green) ===
+  - pattern: "testDistributedWorkload*"
+    team: green
+    area: distributed-workloads
+
+  # === Fallback ===
+  - pattern: "*"
+    team: UNKNOWN
+    notes: "No routing rule matched. Check test file path in odh-dashboard/packages/cypress/ to determine owning area."
