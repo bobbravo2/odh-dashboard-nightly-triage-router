@@ -13,6 +13,7 @@
 #   - odh-dashboard cypress test directory structure
 #   - Jira dashboard-area-* labels
 #   - Scrum team ownership from sprint planning
+#   - Confluence: https://redhat.atlassian.net/wiki/spaces/RHODS/pages/304027784/Exploring+Team+Configuration
 #
 # Last updated: 2026-06-23
 
@@ -30,6 +31,7 @@ teams:
 
   monarch:
     label: dashboard-monarch-scrum
+    slack_usergroup: S07EBN8NY1L
     manager: Bob Gregor
     channel: C07BFD5J4CB
     areas:
@@ -39,6 +41,7 @@ teams:
 
   crimson:
     label: dashboard-crimson-scrum
+    slack_usergroup: S09A6NJHBU1
     manager: Darach Cawley
     areas:
       - gen-ai-studio
@@ -57,6 +60,7 @@ teams:
 
   green:
     label: dashboard-green-scrum
+    slack_usergroup: S07BJDHQR2R
     areas:
       - devops
       - ci-cd
@@ -65,6 +69,7 @@ teams:
 
   zaffre:
     label: dashboard-zaffre-scrum
+    slack_usergroup: S07CFUVMXBM
     manager: Jessie Kaempf
     channel: C069KSM8T9N
     areas:
@@ -74,9 +79,26 @@ teams:
 
   onyx:
     label: dashboard-onyx-scrum
+    slack_usergroup: S0AU18N3AFP
     areas:
       - subscriptions
       - authorization-policies
+
+  tangerine:
+    label: dashboard-tangerine-scrum
+    slack_usergroup: S0AG2A9KP5W
+    areas:
+      - feature-store
+
+  teal:
+    label: dashboard-teal-scrum
+    slack_usergroup: S09ABBVJ0BE
+    areas: []
+
+  indigo:
+    label: dashboard-indigo-scrum
+    slack_usergroup: S0B7YGFKWHK
+    areas: []
 
 # Cross-team components — tests here may need routing to
 # a backend team rather than (or in addition to) a dashboard scrum.
@@ -88,7 +110,8 @@ cross_team:
   feature-store:
     dashboard_area: feature-store
     backend_component: Feature Store
-    notes: "Feast operator + S3 infra. UI test failures may be backend/infra, not dashboard."
+    default_team: tangerine
+    notes: "Feast operator + S3 infra. UI test failures may be backend/infra, not dashboard. Default to tangerine for dashboard-side ownership."
   trustyai:
     dashboard_area: performance
     backend_component: TrustyAI
@@ -131,10 +154,11 @@ routing:
   - pattern: "testRetainCustomProperties*"
     team: cross_team.model-registry
 
-  # === Feature Store (cross-team) ===
+  # === Feature Store (tangerine) ===
   - pattern: "testFeatureStore*"
-    team: cross_team.feature-store
-    notes: "Usually infra/operator, not dashboard UI"
+    team: tangerine
+    area: feature-store
+    notes: "Usually infra/operator, not dashboard UI. Check feast-operator image age."
 
   # === Serving (zaffre) ===
   - pattern: "testServing*"
