@@ -21,6 +21,50 @@ teams:
   teal:        {slack_usergroup: S09ABBVJ0BE}
   indigo:      {slack_usergroup: S0B7YGFKWHK}
 
+# Cypress test file path → team routing
+# Longest prefix match wins. More stable than test names — directories rarely move.
+file_paths:
+  # Razzmatazz
+  - path: "packages/cypress/cypress/tests/mocked/mlflow/"
+    team: razzmatazz
+  - path: "packages/cypress/cypress/tests/mocked/connectionTypes/"
+    team: razzmatazz
+  - path: "packages/cypress/cypress/tests/mocked/agentOps/"
+    team: razzmatazz
+  - path: "packages/cypress/cypress/tests/e2e/mlflow/"
+    team: razzmatazz
+  # Crimson
+  - path: "packages/cypress/cypress/tests/mocked/genAi/"
+    team: crimson
+  - path: "packages/cypress/cypress/tests/mocked/playground/"
+    team: crimson
+  # Purple
+  - path: "packages/cypress/cypress/tests/mocked/autorag/"
+    team: purple
+  - path: "packages/cypress/cypress/tests/mocked/evalHub/"
+    team: purple
+  - path: "packages/cypress/cypress/tests/mocked/automl/"
+    team: purple
+  # Green
+  - path: "packages/cypress/cypress/tests/mocked/distributedWorkloads/"
+    team: green
+  # Zaffre
+  - path: "packages/cypress/cypress/tests/mocked/modelServing/"
+    team: zaffre
+  - path: "packages/cypress/cypress/tests/mocked/servingRuntimes/"
+    team: zaffre
+  # Monarch
+  - path: "packages/cypress/cypress/tests/mocked/home/"
+    team: monarch
+  - path: "packages/cypress/cypress/tests/mocked/admin/"
+    team: monarch
+  # Cross-team (model registry spans teams)
+  - path: "packages/cypress/cypress/tests/mocked/modelRegistry/"
+    team: CROSS_TEAM
+  # Tangerine
+  - path: "packages/cypress/cypress/tests/mocked/featureStore/"
+    team: tangerine
+
 # Test name pattern → team routing
 # First match wins. Case-insensitive. '*' = simple glob.
 routing:

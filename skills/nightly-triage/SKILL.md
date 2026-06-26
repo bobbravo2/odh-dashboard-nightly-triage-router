@@ -18,6 +18,7 @@ allowed-tools:
   - mcp__slack__get_channel_history
   - mcp__slack__post_message
   - mcp__atlassian__jira_search
+  - Shell
 ---
 
 # nightly-triage — Route Dashboard Test Failures to Owning Teams
@@ -60,6 +61,17 @@ Fetch the thread:
 mcp__slack__get_thread(channel_id, thread_ts)
 ```
 
+**Extract thread context signals:**
+
+After fetching, scan all messages in the thread (not just the root) for routing clues:
+- `<!subteam^ID>` mentions — if a scrum team was already tagged, that's a strong signal
+- Replies from known team members — map author to their scrum team via kerberos/display name
+- Bot message formatting — RHOAI Jenkins Bot messages may include component tags,
+  area labels, or scrum team names in their structured output
+- Any `dashboard-area-*` or `dashboard-*-scrum` text in the thread
+
+Store these as `thread_signals` — they become a high-confidence routing input in Step 3.
+
 **If no URL is provided:**
 
 Ask the user to paste the build notification text. Accept raw Jenkins output,
@@ -84,17 +96,76 @@ Build a list of failed test names. Also extract:
 
 Read the routing table from `data/test-routing.yaml` (relative to this skill's directory).
 
-For each failed test name:
-1. Match against `routing[].pattern` entries in order (first match wins)
-2. Simple glob matching: `*` matches any characters
-3. Case-insensitive matching
-4. Record the matched team, area, contacts, and notes
+For each failed test, apply routing signals in priority order:
 
-If a test matches `cross_team.*`, look up the cross-team entry for additional context
-(backend component, common root causes).
+**Signal 1 — Thread context (highest confidence)**
 
-If a test matches `UNKNOWN`, flag it for manual routing and suggest checking the test
-file path in `odh-dashboard/packages/cypress/` to determine the owning area.
+If `thread_signals` from Step 1 contain a `<!subteam^ID>` mention or a reply from a
+known team member that claims ownership (e.g., "this is ours", "looking into it"),
+assign that team with confidence `high`.
+
+**Signal 2 — Cypress file path (primary)**
+
+If the build output or test runner includes the test file path (e.g.,
+`packages/cypress/cypress/tests/mocked/mlflow/testMlflowRuns.cy.ts`), match against
+the `file_paths` section in `test-routing.yaml`. File path matching is more stable than
+test name matching — directories don't change as often as test function names.
+
+Matching rules:
+- Longest prefix match wins (more specific path = higher confidence)
+- File path match alone → confidence `high`
+- If path matches a different team than the test name pattern, prefer the file path
+
+**Signal 3 — Test name pattern**
+
+Match against `routing[].pattern` entries in order (first match wins):
+1. Simple glob matching: `*` matches any characters
+2. Case-insensitive matching
+3. Record the matched team, area, contacts, and notes
+4. Pattern match alone → confidence `medium`
+
+**Signal combination:**
+
+If multiple signals agree → confidence `high`.
+If signals disagree → confidence `low`, flag for manual review.
+If only one signal matched → use that signal's default confidence level.
+
+**For CROSS_TEAM, TBD, or UNKNOWN matches:**
+
+Look up the cross-team entry for additional context (backend component, common root
+causes). Then proceed to Step 3b for git-log disambiguation.
+
+### Step 3b — Confidence scoring and git-log fallback
+
+Assign a confidence score to each routing decision:
+
+| Score | Meaning | Action |
+|-------|---------|--------|
+| `high` (≥ 0.8) | Multiple signals agree, or thread context confirms | Route directly |
+| `medium` (0.5–0.8) | Single signal match, no contradiction | Route with note |
+| `low` (< 0.5) | No match, CROSS_TEAM, or conflicting signals | Run git-log fallback |
+
+**Git-log fallback (for `low` confidence only):**
+
+When confidence is low, identify recent authors of the failing test file:
+
+```bash
+git log --format='%an' -20 -- <test_file_path>
+```
+
+Map each author name to a scrum team using the `teams` section or known team member lists.
+The team with the most recent commits to that file is the likely owner.
+
+If git-log produces a clear majority (>60% of recent commits from one team), upgrade
+confidence to `medium` and assign that team. Otherwise, leave as `low` and flag for
+manual routing in the triage message.
+
+**Include confidence in the triage output:**
+
+In the final message, annotate low-confidence routings:
+- `high` — no annotation needed
+- `medium` — append `(auto-routed)`
+- `low` — append `(:warning: low confidence — verify ownership)`
 
 ### Step 4 — Check for breaking PRs (optional but recommended)
 
